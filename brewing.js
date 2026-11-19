@@ -10,7 +10,6 @@ let current=null; // 마지막 계산 결과 {ey,t}
 function readInputs(){return{d:parseFloat($('dose').value),w:parseFloat($('water').value),b:parseFloat($('beverage').value),t:parseFloat($('tds').value)}}
 
 /* 입력 중에는 Brew Ratio 배지만 실시간 갱신 */
-function updateRatio(){const{d,w}=readInputs();$('ratio').textContent=(d>0&&w>0)?'1 : '+(w/d).toFixed(2):'—'}
 
 /* ---------- 차트 SVG 생성 ---------- */
 function chartSVG(W,H,ey,t){
@@ -83,6 +82,8 @@ function showResults(){
   if(!(b>0))missing.push('실제 추출된 커피 무게');if(!(t>0))missing.push('TDS');
   const msg=$('msg');
   if(missing.length){msg.textContent=missing.join(', ')+' 값을 입력해 주세요.';msg.hidden=false;msg.scrollIntoView({block:'center',behavior:'smooth'});return}
+  const ov=window.BrewPrep?window.BrewPrep.overflowMsg():'';
+  if(ov){msg.textContent=ov+' 레시피를 수정해 주세요.';msg.hidden=false;msg.scrollIntoView({block:'center',behavior:'smooth'});return}
   msg.hidden=true;
   Work.renderHeads();
   const ey=b*t/d,ratio=w/d;
@@ -122,7 +123,6 @@ function updateDots(){
 function step(dir){const box=$('pages');box.scrollBy({left:dir*box.clientWidth,behavior:'smooth'})}
 
 /* ---------- 이벤트 ---------- */
-['dose','water','beverage','tds'].forEach(id=>$(id).addEventListener('input',updateRatio));
 $('calcBtn').addEventListener('click',showResults);
 $('backBtn').addEventListener('click',showInput);
 $('modeScroll').addEventListener('click',()=>setMode('scroll'));
@@ -132,7 +132,6 @@ $('nextBtn').addEventListener('click',()=>step(1));
 $('pages').addEventListener('scroll',updateDots);
 if('ResizeObserver' in window)new ResizeObserver(drawChart).observe($('chart'));
 window.addEventListener('resize',drawChart);
-updateRatio();
 
 /* 공유: 결과 요약 문구 (common.js가 호출) */
 window.ShareHook=function(){
