@@ -1,0 +1,33 @@
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111"><link rel="stylesheet" href="styles.css?v=3.0"><title>분쇄도 변환</title></head><body><main class="wrap wrap-flex"><header class="topbar"><a class="tb-home" href="index.html" aria-label="홈으로">🏠 홈</a><h1>⚙️ 분쇄도 변환</h1></header>
+
+<section class="card"><h2>내 그라인더</h2>
+<div class="small" style="margin:-6px 0 4px">사진을 보면서 골라 두면 다음에도 기억해요.</div>
+<div class="car"><button class="car-btn l" type="button" data-car="mine" data-dir="-1" aria-label="이전">‹</button><div id="carMine" class="car-track" role="listbox" aria-label="내 그라인더"></div><button class="car-btn r" type="button" data-car="mine" data-dir="1" aria-label="다음">›</button></div>
+<div id="selMine" class="gsel"></div></section>
+
+<section class="card"><h2>레퍼런스 그라인더</h2>
+<div class="small" style="margin:-6px 0 4px">레시피가 기준으로 삼은 그라인더와 설정값이에요. 국내 레시피는 대부분 코만단테 클릭 수예요.</div>
+<div class="car"><button class="car-btn l" type="button" data-car="ref" data-dir="-1" aria-label="이전">‹</button><div id="carRef" class="car-track" role="listbox" aria-label="레퍼런스 그라인더"></div><button class="car-btn r" type="button" data-car="ref" data-dir="1" aria-label="다음">›</button></div>
+<div id="selRef" class="gsel"></div>
+<div class="field" style="margin-top:12px"><label for="refVal" id="refLbl">클릭 수</label><input id="refVal" type="number" inputmode="decimal" step="any" placeholder="예: 15"></div></section>
+
+<div id="cvMsg" class="input-alert high" hidden></div>
+<button id="convBtn" type="button" style="margin-bottom:13px">변환하기</button>
+
+<section id="resCard" class="card" hidden><h2>내 그라인더 가이드</h2><div id="resBody"></div>
+<div class="chart-note">참고값이에요. 원두 · 로스팅 정도 · 물에 따라 달라지니 맛에 맞게 보정하세요.</div></section>
+
+<details id="gForm" class="gform card"><summary>내 그라인더 추가 · 보정</summary>
+<div class="small" style="margin:4px 0 12px">목록에 없거나 사양을 모르는 그라인더(무단, 번호판 등)는 직접 등록해요.</div>
+<div class="field"><label for="gName">이름</label><input id="gName" type="text" maxlength="30" placeholder="예: 와블리스 SF64S" autocomplete="off"></div>
+<div class="grid"><div class="field"><label for="gBurr">버 형태</label><select id="gBurr"><option value="conical">코니컬</option><option value="flat">플랫</option></select></div>
+<div class="field"><label for="gKind">설정 방식</label><select id="gKind"><option value="cal">무단 · 번호 (보정)</option><option value="click">클릭형</option></select></div></div>
+<div id="gClickBox" hidden><div class="field"><label for="gUm">한 클릭 크기 (㎛)</label><input id="gUm" type="number" inputmode="decimal" step="any" placeholder="예: 12.5"></div></div>
+<div id="gCalBox"><div class="small" style="margin-bottom:10px">맛이나 추출 시간이 비슷한 설정을 두 곳 찾아 입력하세요. 곱게 한 곳, 굵게 한 곳이 좋고 멀수록 정확해요.</div>
+<div class="calrow"><span class="cl">코만단테 C40</span><input id="gC1" type="number" inputmode="decimal" step="any" placeholder="클릭"><span class="ar">→ 내 설정</span><input id="gS1" type="number" inputmode="decimal" step="any" placeholder="값"></div>
+<div class="calrow"><span class="cl">코만단테 C40</span><input id="gC2" type="number" inputmode="decimal" step="any" placeholder="클릭"><span class="ar">→ 내 설정</span><input id="gS2" type="number" inputmode="decimal" step="any" placeholder="값"></div>
+<div class="field"><label for="gUnit">설정 단위 이름 (선택)</label><input id="gUnit" type="text" maxlength="8" placeholder="예: 번호" autocomplete="off"></div></div>
+<div id="gMsg" class="input-alert high" hidden></div>
+<button id="gSave" type="button">저장</button></details>
+
+<script src="grinders.js?v=3.0"></script><script src="grind.js?v=3.0"></script><script src="visit.js?v=3.0"></script></main></body></html>

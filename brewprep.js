@@ -5,7 +5,7 @@
   const num=el=>{const n=parseFloat(el.value);return isFinite(n)?n:NaN};
   const fmtN=(n,d)=>String(+n.toFixed(d));
   const mmss=s=>Math.floor(s/60)+':'+String(Math.round(s%60)).padStart(2,'0');
-  const D=$('dose'),W=$('water'),R=$('ratio'),list=$('rcpList');
+  const D=$('dose'),W=$('water'),R=$('ratio'),list=$('rcpList'),BP=$('bypass');
   let anchor='water',wasOver=false,msgOver='';          // anchor: 마지막으로 직접 입력한 쪽(물 / 비율)
 
   /* ---------- 원두 · 물 · Brew Ratio 연동 ---------- */
@@ -75,9 +75,12 @@
     warn.textContent=msgOver;warn.hidden=!over;
     $('rcpNote').hidden=!(done&&!(w>0));                     // 물 무게가 없으면 초과 확인을 못 한다는 안내
     if(over&&!wasOver&&!silent)alarm();                      // 초과가 새로 생겼을 때만 한 번
+    // 바이패스: 추출 후에 더하는 물이라 목표 물 양과 비교하지 않는다(초과해도 경고하지 않음). 총 투입량 = 레시피 합계 + 바이패스
+    const bp=num(BP);$('bypassTotal').textContent=bp>0?fmtN(cum+bp,1)+' g':'—';
     wasOver=over;
   }
   list.addEventListener('input',()=>recipe());
+  BP.addEventListener('input',()=>recipe(true));
   list.addEventListener('click',e=>{const x=e.target.closest('.xbtn');if(x){x.closest('.pour').remove();renumber();recipe(true)}});
   $('rcpAdd').addEventListener('click',()=>{addPour(true);recipe(true)});
   addPour(false);recipe(true);
@@ -85,11 +88,11 @@
   /* ---------- 다른 스크립트가 쓰는 부분 ---------- */
   window.BrewPrep={overflowMsg:()=>msgOver};
   window.DraftHooks={                                        // 임시저장: 레시피 줄과 연동 기준까지 저장
-    collect(){return{anchor,water:W.value,ratio:R.value,pours:rows().map(r=>[r.querySelector('.p-t').value,r.querySelector('.p-a').value])}},
+    collect(){return{anchor,water:W.value,ratio:R.value,bypass:BP.value,pours:rows().map(r=>[r.querySelector('.p-t').value,r.querySelector('.p-a').value])}},
     apply(x){
       anchor=x.anchor==='ratio'?'ratio':'water';list.innerHTML='';
       (x.pours&&x.pours.length?x.pours:[['','']]).forEach(p=>{addPour(false);const r=list.lastElementChild;r.querySelector('.p-t').value=p[0];r.querySelector('.p-a').value=p[1]});
-      W.value=x.water||'';R.value=x.ratio||'';recipe(true);
+      W.value=x.water||'';R.value=x.ratio||'';BP.value=x.bypass||'';recipe(true);
     }
   };
 })();
