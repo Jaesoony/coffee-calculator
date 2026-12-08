@@ -280,3 +280,9 @@ table.data td:first-child,table.data th:first-child{text-align:left}
 .chartbar .stepseg button{padding:0 12px;min-height:36px;font-size:13px;white-space:nowrap}
 .chartbar>span{white-space:nowrap}
 @media print{.chartbar .stepseg{display:none!important}}
+
+/* 컨트롤 차트: 내 결과가 속한 구역 (색은 차트 테마를 따른다) */
+.zoneres{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;margin:0 0 10px;padding:10px 14px;border-radius:12px;border:1px solid #e8e2d2;color:#27303b}
+.zoneres .zl{font-size:12px;font-weight:700;color:#6b7785}
+.zoneres b{font-size:17px;font-weight:800;line-height:1.3}
+.zoneres .zk{font-size:13px;color:#4f5b69}

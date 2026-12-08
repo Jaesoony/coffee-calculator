@@ -19,7 +19,9 @@
       cross:'#f4eddc',      // 십자 영역 음영 (2 · 4 · 5 · 6 · 8구역) — 연하게
       ideal:'#f7cf4f',      // 5구역(권장) — 눈에 잘 띄는 색
       grid:'#dcdfe4',       // 보조 격자 (추출 1%, TDS 0.05마다)
-      zoneLine:'#3d4654',   // 9구역 경계선
+      zoneLine:'#b6ab92',   // 9구역 경계선 — 구분만 되게 연하게
+      zoneW:1,              // 경계선 굵기
+      zoneDash:'4 3',       // 경계선 점선 모양 (빈 값이면 실선)
       border:'#3d4654',     // 바깥 테두리
       diag:'#b5524a',       // 사선 (g/L 또는 비율)
       text:'#27303b',       // 제목 · 영역 이름
@@ -49,6 +51,7 @@
       xTick:(v,narrow)=>String(v),yStep:0.1,yTick:(v,narrow)=>v.toFixed(2),
       axisX:(ctx)=>T(ctx.cx,ctx.y1+33,'<tspan font-weight="800">EXTRACTION</tspan><tspan> | Solubles Yield | Percent</tspan>',{s:11,a:'middle',c:TH.text,raw:true}),
       axisY:(ctx)=>T(14,ctx.cy,'<tspan font-weight="800">STRENGTH</tspan><tspan> | Solubles Concentration | Percent</tspan>',{s:10.5,a:'middle',c:TH.text,r:-90,raw:true}),
+      names:[['Strong Underdeveloped',''],['Strong',''],['Strong Bitter',''],['Underdeveloped',''],['Ideal',''],['Bitter',''],['Weak Underdeveloped',''],['Weak',''],['Weak Bitter','']],
       credit:''
     },
     '145':{
@@ -61,6 +64,7 @@
       xTick:(v,narrow)=>narrow?String(v):v+'%',yStep:0.05,yTick:(v,narrow)=>narrow?v.toFixed(2):v.toFixed(2)+'%',
       axisX:(ctx)=>T(ctx.cx,ctx.y1+33,'Extraction – Solubles Yield'+(ctx.narrow?' (%)':''),{s:11,w:700,a:'middle',c:TH.text})+T(ctx.cx,ctx.y1+46,'추출 – 수용성 성분의 산출량',{s:9.5,a:'middle',c:TH.sub}),
       axisY:(ctx)=>T(21,ctx.cy,'Strength – Solubles Concentration'+(ctx.narrow?' (%)':''),{s:10.5,w:700,a:'middle',c:TH.text,r:-90})+T(8,ctx.cy,'강도 – 수용성 성분의 농도',{s:9.2,a:'middle',c:TH.sub,r:-90}),
+      names:[['Strong & Underextracted','강함 & 과소추출'],['Strong','강함'],['Strong & Overextracted','강함 & 과다추출'],['Underextracted','과소추출'],['SCA Ideal','이상적'],['Overextracted','과다추출'],['Weak & Underextracted','약함 & 과소추출'],['Weak','약함'],['Weak & Overextracted','약함 & 과다추출']],
       credit:'© Specialty Coffee Association · Version 3 · sca.coffee'
     }
   };
@@ -84,8 +88,9 @@
     for(let x=X0;x<=X1;x++)s+=L(sx(x),mt,sx(x),mt+ph,TH.grid,.8);
     for(let i=0;Y0+i*0.05<=Y1+1e-9;i++){const y=Y0+i*0.05;s+=L(ml,sy(y),ml+pw,sy(y),TH.grid,.8)}
     // 9구역 경계선
-    [XL,XH].forEach(x=>{s+=L(sx(x),mt,sx(x),mt+ph,TH.zoneLine,1.4)});
-    [YL,YH].forEach(y=>{s+=L(ml,sy(y),ml+pw,sy(y),TH.zoneLine,1.4)});
+    const zd=TH.zoneDash?` stroke-dasharray="${TH.zoneDash}"`:'';
+    [XL,XH].forEach(x=>{s+=L(sx(x),mt,sx(x),mt+ph,TH.zoneLine,TH.zoneW,zd)});
+    [YL,YH].forEach(y=>{s+=L(ml,sy(y),ml+pw,sy(y),TH.zoneLine,TH.zoneW,zd)});
     // 사선과 사선 이름
     S.lines.forEach(ln=>{
       const k=ln.k,x0=Math.max(X0,Y0/k),x1=Math.min(X1,Y1/k);
@@ -118,7 +123,14 @@
     return s+'</svg>';
   }
 
+  // 내 결과(추출수율, TDS)가 속한 구역: 1 2 3 / 4 5 6 / 7 8 9. 경계(18 · 22%, TDS 1.15 · 상한)는 이상 구간에 포함한다.
+  function zoneOf(kind,ey,t){
+    const S=SPEC[kind==='145'?'145':'135'],e=Math.round(ey*100)/100,d=Math.round(t*100)/100;
+    const col=e<18?0:(e<=22?1:2),row=d>S.yHi?0:(d>=1.15?1:2),n=row*3+col,nm=S.names[n];
+    return{n:n+1,en:nm[0],ko:nm[1],fill:n===4?TH.ideal:(col===1||row===1)?TH.cross:TH.plot};
+  }
   window.Charts={
+    zone:zoneOf,
     themes:THEMES,                                                  // 색 묶음 목록 (새 이름으로 추가 가능)
     setTheme:t=>{TH=Object.assign({},THEMES.default,typeof t==='string'?(THEMES[t]||{}):t)},
     theme:()=>Object.assign({},TH),

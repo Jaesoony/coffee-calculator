@@ -23,6 +23,11 @@ function updateChartNote(){
   let note=`현재 위치: TDS ${current.t.toFixed(2)}% · 추출수율 ${current.ey.toFixed(2)}%`;
   if(current.ey<r.x0||current.ey>r.x1||current.t<r.y0||current.t>r.y1)note+=' (차트 범위를 벗어나 가장자리에 표시됩니다)';
   $('chartNote').textContent=note;
+  const z=window.Charts.zone(chartKind,current.ey,current.t),box=$('zoneResult');
+  box.textContent='';box.style.background=z.fill;
+  const lab=document.createElement('span');lab.className='zl';lab.textContent='내 결과';
+  const nm=document.createElement('b');nm.textContent=z.en;box.append(lab,nm);
+  if(z.ko){const k=document.createElement('span');k.className='zk';k.textContent=z.ko;box.appendChild(k)}
 }
 function drawChart(){
   if(!current)return;

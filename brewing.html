@@ -1,4 +1,4 @@
-<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111"><link rel="stylesheet" href="styles.css?v=3.2"><title>브루잉 계산기</title></head><body><main class="wrap wrap-flex has-bar"><header class="topbar"><a class="tb-home" href="index.html" aria-label="홈으로">🏠 홈</a><h1>☕ 브루잉 계산기</h1></header>
+<!doctype html><html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="theme-color" content="#111"><link rel="stylesheet" href="styles.css?v=3.3"><title>브루잉 계산기</title></head><body><main class="wrap wrap-flex has-bar"><header class="topbar"><a class="tb-home" href="index.html" aria-label="홈으로">🏠 홈</a><h1>☕ 브루잉 계산기</h1></header>
 
 <!-- 입력 화면 -->
 <div id="inputView">
@@ -40,7 +40,8 @@
 <section class="card pr1"><h2>추출 결과</h2><div class="result"><div class="resultbox"><div class="label">추출수율 (Extraction Yield)</div><div class="value" id="ey">—</div></div><div class="resultbox"><div class="label">Brew Ratio</div><div class="value" id="ratioResult">—</div></div></div></section>
 </div>
 <div class="page" id="page2">
-<section class="card pr2"><div class="chartbar"><span id="chartTitle">컨트롤 차트 · 1.35</span><div class="stepseg" role="group" aria-label="차트 선택"><button id="ch135" type="button" aria-pressed="true">1.35 차트</button><button id="ch145" type="button" aria-pressed="false">1.45 차트</button></div></div><div id="chart" class="chart-box"></div><div id="chartNote" class="chart-note"></div><div id="chartNote2" class="chart-note"></div><div class="chart-note noprint">스마트폰을 가로로 돌리면 더 크게 볼 수 있어요.</div></section>
+<section class="card pr2"><div class="chartbar"><span id="chartTitle">컨트롤 차트 · 1.35</span><div class="stepseg" role="group" aria-label="차트 선택"><button id="ch135" type="button" aria-pressed="true">1.35 차트</button><button id="ch145" type="button" aria-pressed="false">1.45 차트</button></div></div>
+<div id="zoneResult" class="zoneres" aria-live="polite"></div><div id="chart" class="chart-box"></div><div id="chartNote" class="chart-note"></div><div id="chartNote2" class="chart-note"></div><div class="chart-note noprint">스마트폰을 가로로 돌리면 더 크게 볼 수 있어요.</div></section>
 </div>
 <div class="page" id="page3">
 <section class="card pr3"><h2>기준 범위</h2><div class="small">Brew Ratio: 1:15~1:18</div><div class="small">TDS: 1.15~1.35% (1.35 차트) · 1.15~1.45% (1.45 차트)</div><div class="small">Extraction Yield: 18~22%</div></section>
@@ -51,4 +52,4 @@
 <div id="pager" class="pager" hidden><button id="prevBtn" type="button" aria-label="이전">‹</button><div id="dots" class="dots"></div><button id="nextBtn" type="button" aria-label="다음">›</button></div>
 </div>
 
-<script src="common.js?v=3.2"></script><script src="brewprep.js?v=3.2"></script><script src="sheet.js?v=3.2"></script><script src="charts.js?v=3.2"></script><script src="brewing.js?v=3.2"></script><script src="visit.js?v=3.2"></script></main></body></html>
+<script src="common.js?v=3.3"></script><script src="brewprep.js?v=3.3"></script><script src="sheet.js?v=3.3"></script><script src="charts.js?v=3.3"></script><script src="brewing.js?v=3.3"></script><script src="visit.js?v=3.3"></script></main></body></html>
