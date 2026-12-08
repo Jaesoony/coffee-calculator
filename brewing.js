@@ -101,5 +101,5 @@ window.SheetHook=function(){
   const ey=b*t/d;
   return[[{t:'metrics',items:[{label:'추출수율',value:ey.toFixed(2)+'%'},{label:'Brew Ratio',value:'1 : '+(w/d).toFixed(2)},{label:'TDS',value:t.toFixed(2)+'%'}]},
           {t:'lines',lines:[{text:`원두 ${d} g · 물 ${w} g · 추출량 ${b} g`}]}],
-         [{t:'chart',title:window.Charts.longTitle(chartKind),svg:window.Charts.make(chartKind,400,chartKind==='145'?600:460,ey,t),w:400,h:chartKind==='145'?600:460}]];
+         [{t:'chart',title:window.Charts.longTitle(chartKind),svg:window.Charts.make(chartKind,400,window.Charts.height(chartKind,400),ey,t),w:400,h:window.Charts.height(chartKind,400)}]];
 };

@@ -1,111 +1,130 @@
-/* 브루잉 컨트롤 차트 두 가지 (SVG).
+/* 브루잉 컨트롤 차트 두 가지 (SVG). 두 차트는 같은 디자인 체계(THEMES)와 같은 틀(9구역)로 그린다.
+
+   구역 번호:  1 2 3
+               4 5 6      ← 2·4·5·6·8이 십자(음영), 5가 권장(이상) 구역
+               7 8 9
    - '135' (1.35 차트): 현장에서 쓰는 차트. 이상 구간 TDS 1.15~1.35%. 사선은 물 1 L당 원두 g (g/L).
-       사선 기울기 = D ÷ (1000 − 2D)  (물 1 L = 1000 g, 원두 1 g당 물 2 g 흡수)
+       사선 기울기 = D ÷ (1000 − 2D)  (물 1 L = 1000 g, 원두 1 g당 물 2 g 흡수). 사진 격자로 원근을 보정해 측정: 1.6% 이내.
    - '145' (1.45 차트): SCA Coffee Brewing Control Chart Version 3. 이상 구간 TDS 1.15~1.45%. 사선은 커피:물 비율(무게).
-       사선 기울기 = 0.9655 ÷ (R − 2)  (PDF 벡터의 11개 사선 좌표에서 구한 값, 오차 0.1% 이내)
-   표기(제목 · 영역 이름 · 축 이름)는 각각의 원본 자료를 따른다. */
+       사선 기울기 = 0.9655 ÷ (R − 2)  (PDF 벡터의 11개 사선 좌표에서 구함, 오차 0.1% 이내)
+   제목 · 영역 이름 · 눈금 · 축 이름의 내용은 각 원본 자료를 따르고, 모양(색 · 선 · 글꼴)은 THEMES 하나로 통일한다.
+
+   ▶ 색을 바꾸려면: 아래 THEMES에 새 이름으로 색 묶음을 추가하고 Charts.setTheme('이름') 을 부르거나,
+     Charts.setTheme({cross:'#...', ideal:'#...'}) 처럼 바꿀 색만 넘기면 된다. (결과 화면 · 결과 이미지 모두 같이 바뀐다) */
 (function(){
+  const THEMES={
+    default:{
+      paper:'#ffffff',      // 차트 바탕
+      plot:'#ffffff',       // 격자 안쪽 바탕 (1 · 3 · 7 · 9구역)
+      cross:'#f4eddc',      // 십자 영역 음영 (2 · 4 · 5 · 6 · 8구역) — 연하게
+      ideal:'#f7cf4f',      // 5구역(권장) — 눈에 잘 띄는 색
+      grid:'#dcdfe4',       // 보조 격자 (추출 1%, TDS 0.05마다)
+      zoneLine:'#3d4654',   // 9구역 경계선
+      border:'#3d4654',     // 바깥 테두리
+      diag:'#b5524a',       // 사선 (g/L 또는 비율)
+      text:'#27303b',       // 제목 · 영역 이름
+      sub:'#6b7785',        // 보조 글씨 (한글 이름, 안내)
+      tick:'#3d4654',       // 눈금 숫자
+      dot:'#111111',        // 내 결과 점
+      dotRing:'#ffffff'
+    }
+  };
+  let TH=Object.assign({},THEMES.default);
+
   const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
   const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
-  const T=(x,y,t,o)=>{o=o||{};return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(o.s||10).toFixed(1)}" font-weight="${o.w||400}" fill="${o.c||'#222'}"${o.a?` text-anchor="${o.a}"`:''}${o.r?` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"`:''}>${o.raw?t:esc(t)}</text>`};
+  const T=(x,y,t,o)=>{o=o||{};return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${(o.s||10).toFixed(1)}" font-weight="${o.w||400}" fill="${o.c||TH.text}"${o.a?` text-anchor="${o.a}"`:''}${o.r?` transform="rotate(${o.r} ${x.toFixed(1)} ${y.toFixed(1)})"`:''}${o.ls?` letter-spacing="${o.ls}"`:''}${o.h?` stroke="${o.h}" stroke-width="3" stroke-linejoin="round" paint-order="stroke"`:''}>${o.raw?t:esc(t)}</text>`};
   const L=(x1,y1,x2,y2,c,w,extra)=>`<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${c}" stroke-width="${w}"${extra||''}/>`;
-  const frame=(W,H,label,bg)=>`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${label}" font-family="inherit"><rect width="${W}" height="${H}" fill="${bg}"/>`;
-  function dot(s,ey,t,sx,sy,r,ml,mt,ph){      // 현재 위치 (범위를 벗어나면 가장자리에 표시)
-    if(!(ey>0&&t>0))return s;
-    const cx=sx(clamp(ey,r.x0,r.x1)),cy=sy(clamp(t,r.y0,r.y1));
-    s+=L(cx,cy,cx,mt+ph,'#111',1,' stroke-opacity=".4" stroke-dasharray="3 3"')+L(cx,cy,ml,cy,'#111',1,' stroke-opacity=".4" stroke-dasharray="3 3"');
-    return s+`<circle cx="${cx.toFixed(1)}" cy="${cy.toFixed(1)}" r="7.5" fill="#111" stroke="#fff" stroke-width="3"/>`;
-  }
-  const RANGE={'135':{x0:14,x1:26,y0:0.8,y1:1.6},'145':{x0:14,x1:26,y0:0.9,y1:1.8}};
+  const R=(x,y,w,h,c)=>`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${h.toFixed(1)}" fill="${c}"/>`;
 
-  /* ================= 1.35 차트 (현장 차트) ================= */
-  function c135(W,H,ey,t){
-    const r=RANGE['135'],X0=r.x0,X1=r.x1,Y0=r.y0,Y1=r.y1;
-    const fT=Math.min(19,W*0.05),mt=Math.round(fT*2.5+22),ml=48,mr=34,mb=48,pw=W-ml-mr,ph=H-mt-mb;
-    const sx=x=>ml+(x-X0)/(X1-X0)*pw,sy=y=>mt+(Y1-y)/(Y1-Y0)*ph;
-    const fA=Math.min(11,W*0.03),fL=Math.min(11,W*0.03),colw=pw/3,fR=Math.min(11.5,(colw-6)/9.8);
-    let s=frame(W,H,'Coffee Brewing Control Chart (1.35)','#fff');
-    s+=T(W/2,fT+4,'COFFEE BREWING CONTROL CHART',{s:fT,w:900,a:'middle',c:'#111'});
-    s+=T(W/2,fT*1.95+6,'Brewing Ratio: Grams per Liter',{s:fT*0.78,w:700,a:'middle',c:'#222'});
-    const tan='#cdbd8e',gold='#e8b21a';
-    s+=`<rect x="${sx(18).toFixed(1)}" y="${mt}" width="${(sx(22)-sx(18)).toFixed(1)}" height="${ph.toFixed(1)}" fill="${tan}"/>`;
-    s+=`<rect x="${ml}" y="${sy(1.35).toFixed(1)}" width="${pw.toFixed(1)}" height="${(sy(1.15)-sy(1.35)).toFixed(1)}" fill="${tan}"/>`;
-    s+=`<rect x="${sx(18).toFixed(1)}" y="${sy(1.35).toFixed(1)}" width="${(sx(22)-sx(18)).toFixed(1)}" height="${(sy(1.15)-sy(1.35)).toFixed(1)}" fill="${gold}"/>`;
-    for(let x=X0;x<=X1;x++)s+=L(sx(x),mt,sx(x),mt+ph,'#2b2630',(x===X0||x===X1)?1.3:.8);
-    for(let i=0;i<=16;i++){const y=Y0+i*0.05;s+=L(ml,sy(y),ml+pw,sy(y),'#2b2630',(i===0||i===16)?1.3:.8)}
-    [70,65,60,55,50,45,40].forEach(D=>{
-      const k=D/(1000-2*D),x0=Math.max(X0,Y0/k),x1=Math.min(X1,Y1/k);
-      s+=L(sx(x0),sy(k*x0),sx(x1),sy(k*x1),'#b13a3a',1.2);
-      if(Y1/k<=X1)s+=T(sx(x1)+6,mt-6,D+'g',{s:fL,w:700,c:'#111',a:'middle'});
-      else s+=T(ml+pw+4,sy(k*X1)+3.5,D+'g',{s:fL,w:700,c:'#111'});
-    });
-    const R=(x,y,lines,big)=>{const f=big?fR*1.35:fR,gap=f*1.18,y0=sy(y)-(lines.length-1)*gap/2+f*0.35;lines.forEach((l,i)=>{s+=T(sx(x),y0+i*gap,l,{s:f,w:800,c:'#111',a:'middle'})})};
-    R(16,1.50,['STRONG','UNDERDEVELOPED']);R(20,1.50,['STRONG']);R(24,1.50,['STRONG','BITTER']);
-    R(16,1.25,['UNDERDEVELOPED']);R(20,1.25,['IDEAL'],true);R(24,1.25,['BITTER']);
-    R(16,0.97,['WEAK','UNDERDEVELOPED']);R(20,0.97,['WEAK']);R(24,0.97,['WEAK','BITTER']);
-    for(let x=X0;x<=X1;x++)s+=T(sx(x),mt+ph+fA+5,String(x),{s:fA,a:'middle',c:'#111'});
-    for(let j=0;j<=8;j++){const y=Y0+j*0.1;s+=T(ml-6,sy(y)+fA*0.35,y.toFixed(2),{s:fA,a:'end',c:'#111'})}
-    const fX=Math.min(12,W*0.032);
-    s+=T(ml+pw/2,H-10,'<tspan font-weight="900">EXTRACTION</tspan><tspan> | Solubles Yield | Percent</tspan>',{s:fX,a:'middle',c:'#111',raw:true});
-    s+=T(13,mt+ph/2,'<tspan font-weight="900">STRENGTH</tspan><tspan> | Solubles Concentration | Percent</tspan>',{s:fX*0.92,a:'middle',c:'#111',r:-90,raw:true});
-    s+=`<rect x="${ml}" y="${mt}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="none" stroke="#2b2630" stroke-width="1.3"/>`;
-    return dot(s,ey,t,sx,sy,r,ml,mt,ph)+'</svg>';
-  }
-
-  /* ================= 1.45 차트 (SCA Version 3) ================= */
-  function c145(W,H,ey,t){
-    const r=RANGE['145'],X0=r.x0,X1=r.x1,Y0=r.y0,Y1=r.y1;
-    const mt=96,ml=60,mr=40,mb=64,pw=W-ml-mr,ph=H-mt-mb;
-    const sx=x=>ml+(x-X0)/(X1-X0)*pw,sy=y=>mt+(Y1-y)/(Y1-Y0)*ph;
-    const ink='#4a5b6d',colw=pw/3,fE=Math.min(10.5,(colw-4)/7.4),fK=fE*0.92;
-    let s=frame(W,H,'Coffee Brewing Control Chart (1.45, SCA Version 3)','#eef0f2');
-    s+='<defs><linearGradient id="bandG" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4fbce8" stop-opacity=".95"/><stop offset=".54" stop-color="#4fbce8" stop-opacity=".85"/><stop offset=".8" stop-color="#4fbce8" stop-opacity=".16"/><stop offset="1" stop-color="#4fbce8" stop-opacity=".04"/></linearGradient></defs>';
-    s+=T(W/2,19,'Coffee Brewing Control Chart',{s:15,a:'middle',c:ink});
-    s+=T(W/2,37,'커피 브루잉 컨트롤 차트',{s:13,a:'middle',c:ink});
-    s+=T(W/2,54,'Coffee to Water Ratio, by Weight · 커피와 물의 비율 (용량에 따름)',{s:8.2,a:'middle',c:'#7b8794'});
-    s+=T(W/2,65,'(oz:oz or g:g; 1 L = 963g at 93ºC)',{s:8.2,a:'middle',c:'#7b8794'});
-    s+=`<rect x="${ml}" y="${mt}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="#f4f5f7"/>`;
-    for(let x=X0+0.5;x<X1;x+=1)s+=L(sx(x),mt,sx(x),mt+ph,'#e3e6ea',.5);
-    for(let y=Y0+0.025;y<Y1;y+=0.05)s+=L(ml,sy(y),ml+pw,sy(y),'#e3e6ea',.5);
-    for(let x=X0;x<=X1;x++)s+=L(sx(x),mt,sx(x),mt+ph,'#cdd2d8',.8);
-    for(let i=0;i<=18;i++){const y=Y0+i*0.05;s+=L(ml,sy(y),ml+pw,sy(y),'#cdd2d8',.8)}
-    s+=`<rect x="${sx(18).toFixed(1)}" y="${mt}" width="${(sx(22)-sx(18)).toFixed(1)}" height="${(sy(1.15)-mt).toFixed(1)}" fill="url(#bandG)"/>`;
-    for(let x=18.25;x<22;x+=0.25)s+=L(sx(x),mt,sx(x),sy(1.45),'#fff',.7,' stroke-opacity=".75"');
-    for(let y=1.475;y<Y1;y+=0.025)s+=L(sx(18),sy(y),sx(22),sy(y),'#fff',.7,' stroke-opacity=".75"');
-    for(let q=12;q<=22;q++){
-      const k=0.9655/(q-2),x0=Math.max(X0,Y0/k),x1=Math.min(X1,Y1/k);
-      s+=L(sx(x0),sy(k*x0),sx(x1),sy(k*x1),'#5ec3e6',2.6,' stroke-opacity=".5"');
-      if(Y1/k<=X1+0.01&&q<=15)s+=T(sx(x1),mt-6,'1:'+q,{s:8.8,a:'middle',c:ink});
-      else s+=T(ml+pw+4,sy(clamp(k*X1,Y0,Y1))+3,'1:'+q,{s:8.8,c:ink});
+  /* ---------- 차트별 내용 (표기는 첨부 자료 그대로) ---------- */
+  const SPEC={
+    '135':{
+      range:{x0:14,x1:26,y0:0.8,y1:1.6},yHi:1.35,
+      header:{title:'COFFEE BREWING CONTROL CHART',sub:'Brewing Ratio: Grams per Liter',notes:[]},
+      lines:[70,65,60,55,50,45,40].map(D=>({k:D/(1000-2*D),label:D+'g'})),
+      zones:[[['STRONG','UNDERDEVELOPED'],[]],[['STRONG'],[]],[['STRONG','BITTER'],[]],
+             [['UNDERDEVELOPED'],[]],[['IDEAL'],[]],[['BITTER'],[]],
+             [['WEAK','UNDERDEVELOPED'],[]],[['WEAK'],[]],[['WEAK','BITTER'],[]]],
+      xTick:(v,narrow)=>String(v),yStep:0.1,yTick:(v,narrow)=>v.toFixed(2),
+      axisX:(ctx)=>T(ctx.cx,ctx.y1+33,'<tspan font-weight="800">EXTRACTION</tspan><tspan> | Solubles Yield | Percent</tspan>',{s:11,a:'middle',c:TH.text,raw:true}),
+      axisY:(ctx)=>T(14,ctx.cy,'<tspan font-weight="800">STRENGTH</tspan><tspan> | Solubles Concentration | Percent</tspan>',{s:10.5,a:'middle',c:TH.text,r:-90,raw:true}),
+      credit:''
+    },
+    '145':{
+      range:{x0:14,x1:26,y0:0.9,y1:1.8},yHi:1.45,
+      header:{title:'Coffee Brewing Control Chart',sub:'커피 브루잉 컨트롤 차트',notes:['Coffee to Water Ratio, by Weight · 커피와 물의 비율 (용량에 따름)','(oz:oz or g:g; 1 L = 963g at 93ºC)']},
+      lines:[12,13,14,15,16,17,18,19,20,21,22].map(q=>({k:0.9655/(q-2),label:'1:'+q})),
+      zones:[[['Strong &','Underextracted'],['강함 & 과소추출']],[['Strong'],['강함']],[['Strong &','Overextracted'],['강함 & 과다추출']],
+             [['Underextracted'],['과소추출']],[['SCA','Ideal'],['이상적']],[['Overextracted'],['과다추출']],
+             [['Weak &','Underextracted'],['약함 & 과소추출']],[['Weak'],['약함']],[['Weak &','Overextracted'],['약함 & 과다추출']]],
+      xTick:(v,narrow)=>narrow?String(v):v+'%',yStep:0.05,yTick:(v,narrow)=>narrow?v.toFixed(2):v.toFixed(2)+'%',
+      axisX:(ctx)=>T(ctx.cx,ctx.y1+33,'Extraction – Solubles Yield'+(ctx.narrow?' (%)':''),{s:11,w:700,a:'middle',c:TH.text})+T(ctx.cx,ctx.y1+46,'추출 – 수용성 성분의 산출량',{s:9.5,a:'middle',c:TH.sub}),
+      axisY:(ctx)=>T(21,ctx.cy,'Strength – Solubles Concentration'+(ctx.narrow?' (%)':''),{s:10.5,w:700,a:'middle',c:TH.text,r:-90})+T(8,ctx.cy,'강도 – 수용성 성분의 농도',{s:9.2,a:'middle',c:TH.sub,r:-90}),
+      credit:'© Specialty Coffee Association · Version 3 · sca.coffee'
     }
-    s+=L(sx(18),mt,sx(18),mt+ph,'#111',1)+L(sx(22),mt,sx(22),mt+ph,'#111',1);
-    s+=L(sx(18),sy(1.45),sx(22),sy(1.45),'#111',1,' stroke-dasharray="4 3"')+L(sx(18),sy(1.15),sx(22),sy(1.15),'#111',1,' stroke-dasharray="4 3"');
-    const Z=(x,y,en,ko,c1,c2)=>{const n=en.length+ko.length,gap=fE*1.3,y0=sy(y)-(n-1)*gap/2+fE*0.35;en.forEach((l,i)=>{s+=T(sx(x),y0+i*gap,l,{s:fE,a:'middle',c:c1||ink})});ko.forEach((l,i)=>{s+=T(sx(x),y0+(en.length+i)*gap,l,{s:fK,a:'middle',c:c2||'#6d7b8a'})})};
-    Z(16,1.67,['Strong &','Underextracted'],['강함 & 과소추출']);Z(20,1.70,['Strong'],['강함']);Z(24,1.67,['Strong &','Overextracted'],['강함 & 과다추출']);
-    Z(16,1.37,['Underextracted'],['과소추출']);Z(24,1.37,['Overextracted'],['과다추출']);
-    Z(20,1.30,['SCA','Ideal'],['이상적'],'#a3adb8','#5f6f80');
-    Z(16,1.0,['Weak &','Underextracted'],['약함 & 과소추출']);Z(20,1.0,['Weak'],['약함']);Z(24,1.0,['Weak &','Overextracted'],['약함 & 과다추출']);
-    const narrowX=pw/12<30;
-    for(let x=X0;x<=X1;x++)s+=T(sx(x),mt+ph+13,narrowX?String(x):x+'%',{s:8.8,a:'middle',c:ink});
-    for(let i=0;i<=18;i++){const y=Y0+i*0.05;s+=T(ml-5,sy(y)+3,y.toFixed(2)+'%',{s:8.8,a:'end',c:ink})}
-    s+=T(ml+pw/2,mt+ph+33,narrowX?'Extraction – Solubles Yield (%)':'Extraction – Solubles Yield',{s:11,a:'middle',c:ink});
-    s+=T(ml+pw/2,mt+ph+47,'추출 – 수용성 성분의 산출량',{s:9.5,a:'middle',c:'#6d7b8a'});
-    s+=T(11,mt+ph/2,'강도 – 수용성 성분의 농도',{s:9.5,a:'middle',c:'#6d7b8a',r:-90});
-    s+=T(25,mt+ph/2,'Strength – Solubles Concentration',{s:11,a:'middle',c:ink,r:-90});
-    s+=T(W/2,H-5,'© Specialty Coffee Association · Version 3 · sca.coffee',{s:7.5,a:'middle',c:'#9aa5b1'});
-    s+=`<rect x="${ml}" y="${mt}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="none" stroke="#9aa3ad" stroke-width="1.2"/>`;
-    return dot(s,ey,t,sx,sy,r,ml,mt,ph)+'</svg>';
+  };
+
+  /* ---------- 공통 렌더러 ---------- */
+  function render(kind,W,H,ey,t){
+    const S=SPEC[kind==='145'?'145':'135'],rg=S.range,X0=rg.x0,X1=rg.x1,Y0=rg.y0,Y1=rg.y1,XL=18,XH=22,YL=1.15,YH=S.yHi;
+    const mt=88,ml=54,mr=36,mb=64,pw=W-ml-mr,ph=H-mt-mb;                // 두 차트의 격자 위치와 크기를 똑같이 맞춘다
+    const sx=x=>ml+(x-X0)/(X1-X0)*pw,sy=y=>mt+(Y1-y)/(Y1-Y0)*ph;
+    const narrow=pw/12<30,colw=pw/3,fz=clamp((colw-1)/(14*0.64),8,11),fk=fz*0.92;   // 영역 이름 글자 크기 (두 차트 공통)
+    let s=`<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}" role="img" aria-label="${esc(S.header.title)}" font-family="inherit">${R(0,0,W,H,TH.paper)}`;
+    // 머리글
+    const hs=S.header;s+=T(W/2,hs.notes.length?21:30,hs.title,{s:16,w:800,a:'middle'});s+=T(W/2,hs.notes.length?39:50,hs.sub,{s:12.5,w:700,a:'middle',c:TH.text});
+    hs.notes.forEach((n,i)=>{s+=T(W/2,55+i*11,n,{s:8.2,a:'middle',c:TH.sub})});
+    // 바탕 · 십자 음영(2·4·5·6·8) · 5구역
+    s+=R(ml,mt,pw,ph,TH.plot);
+    s+=R(sx(XL),mt,sx(XH)-sx(XL),ph,TH.cross);
+    s+=R(ml,sy(YH),pw,sy(YL)-sy(YH),TH.cross);
+    s+=R(sx(XL),sy(YH),sx(XH)-sx(XL),sy(YL)-sy(YH),TH.ideal);
+    // 보조 격자: 추출 1%마다, TDS 0.05마다
+    for(let x=X0;x<=X1;x++)s+=L(sx(x),mt,sx(x),mt+ph,TH.grid,.8);
+    for(let i=0;Y0+i*0.05<=Y1+1e-9;i++){const y=Y0+i*0.05;s+=L(ml,sy(y),ml+pw,sy(y),TH.grid,.8)}
+    // 9구역 경계선
+    [XL,XH].forEach(x=>{s+=L(sx(x),mt,sx(x),mt+ph,TH.zoneLine,1.4)});
+    [YL,YH].forEach(y=>{s+=L(ml,sy(y),ml+pw,sy(y),TH.zoneLine,1.4)});
+    // 사선과 사선 이름
+    S.lines.forEach(ln=>{
+      const k=ln.k,x0=Math.max(X0,Y0/k),x1=Math.min(X1,Y1/k);
+      s+=L(sx(x0),sy(k*x0),sx(x1),sy(k*x1),TH.diag,1.3);
+      if(Y1/k<=X1+0.01)s+=T(sx(x1),mt-7,ln.label,{s:9.5,w:700,a:'middle',c:TH.diag});
+      else s+=T(ml+pw+5,sy(clamp(k*X1,Y0,Y1))+3.3,ln.label,{s:9.5,w:700,c:TH.diag});
+    });
+    // 영역 이름: 각 구역의 한가운데(가로 · 세로 모두)에 맞춘다
+    const cx=[(X0+XL)/2,(XL+XH)/2,(XH+X1)/2],cy=[(Y1+YH)/2,(YH+YL)/2,(YL+Y0)/2];
+    const halo=[TH.plot,TH.cross,TH.plot, TH.cross,TH.ideal,TH.cross, TH.plot,TH.cross,TH.plot];
+    S.zones.forEach((z,i)=>{
+      const col=i%3,row=Math.floor(i/3),en=z[0],ko=z[1],ideal=(i===4),f=ideal?fz*1.25:fz,g=f*1.3,n=en.length+ko.length;
+      const y0=sy(cy[row])-(n-1)*g/2+f*0.34;
+      en.forEach((l,j)=>{s+=T(sx(cx[col]),y0+j*g,l,{s:f,w:ideal?800:600,a:'middle',c:TH.text,h:halo[i],ls:-0.25})});
+      ko.forEach((l,j)=>{s+=T(sx(cx[col]),y0+(en.length+j)*g,l,{s:fk,w:500,a:'middle',c:TH.sub,h:halo[i]})});
+    });
+    // 눈금과 축 이름
+    for(let x=X0;x<=X1;x++)s+=T(sx(x),mt+ph+13,S.xTick(x,narrow),{s:8.8,a:'middle',c:TH.tick});
+    for(let i=0;Y0+i*S.yStep<=Y1+1e-9;i++){const y=Y0+i*S.yStep;s+=T(ml-6,sy(y)+3,S.yTick(y,narrow),{s:8.8,a:'end',c:TH.tick})}
+    const ctx={cx:ml+pw/2,cy:mt+ph/2,y1:mt+ph,narrow};
+    s+=S.axisX(ctx)+S.axisY(ctx);
+    if(S.credit)s+=T(W/2,H-5,S.credit,{s:7.5,a:'middle',c:TH.sub});
+    s+=`<rect x="${ml}" y="${mt}" width="${pw.toFixed(1)}" height="${ph.toFixed(1)}" fill="none" stroke="${TH.border}" stroke-width="1.4"/>`;
+    // 내 결과 점 (범위를 벗어나면 가장자리에 표시)
+    if(ey>0&&t>0){
+      const px=sx(clamp(ey,X0,X1)),py=sy(clamp(t,Y0,Y1));
+      s+=L(px,py,px,mt+ph,TH.dot,1,' stroke-opacity=".4" stroke-dasharray="3 3"')+L(px,py,ml,py,TH.dot,1,' stroke-opacity=".4" stroke-dasharray="3 3"');
+      s+=`<circle cx="${px.toFixed(1)}" cy="${py.toFixed(1)}" r="7.5" fill="${TH.dot}" stroke="${TH.dotRing}" stroke-width="3"/>`;
+    }
+    return s+'</svg>';
   }
 
   window.Charts={
-    range:kind=>RANGE[kind==='145'?'145':'135'],
-    make:(kind,W,H,ey,t)=>kind==='145'?c145(W,H,ey,t):c135(W,H,ey,t),
-    height:(kind,W,wide,landscapePhone,vh)=>{
-      if(kind==='145')return Math.round(W<480?W*1.5:W*1.25);                                   // 세로로 긴 차트
-      if(wide)return Math.round(W<480?W*1.0:W*0.85);
-      if(landscapePhone)return Math.round(Math.max(220,Math.min(W*0.5,vh-110)));
-      return Math.round(W<480?W*1.1:W*0.85);
-    },
+    themes:THEMES,                                                  // 색 묶음 목록 (새 이름으로 추가 가능)
+    setTheme:t=>{TH=Object.assign({},THEMES.default,typeof t==='string'?(THEMES[t]||{}):t)},
+    theme:()=>Object.assign({},TH),
+    range:kind=>SPEC[kind==='145'?'145':'135'].range,
+    make:(kind,W,H,ey,t)=>render(kind,W,H,ey,t),
+    height:(kind,W)=>Math.round(W<480?W*1.4:W*1.15),                // 두 차트가 같은 크기
     title:kind=>kind==='145'?'컨트롤 차트 · 1.45':'컨트롤 차트 · 1.35',
     longTitle:kind=>kind==='145'?'브루잉 컨트롤 차트 · 1.45 (SCA Version 3)':'브루잉 컨트롤 차트 · 1.35',
     note:kind=>kind==='145'
