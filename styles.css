@@ -273,3 +273,10 @@ table.data td:first-child,table.data th:first-child{text-align:left}
 .gsel .gnone{color:#999}
 .gsel .gdel{width:auto;min-height:32px;padding:0 12px;margin:0;font-size:12px;background:#fff;color:#c53b30;border:1px solid #e3c4c0}
 #resBody .gout{margin:0}
+
+/* 브루잉 결과: 차트 선택 (1.35 / 1.45) */
+.chartbar{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0 0 10px}
+.chartbar>span{font-size:15px;font-weight:800;color:#222}
+.chartbar .stepseg button{padding:0 12px;min-height:36px;font-size:13px;white-space:nowrap}
+.chartbar>span{white-space:nowrap}
+@media print{.chartbar .stepseg{display:none!important}}
